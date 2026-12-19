@@ -35,8 +35,10 @@ const LoginPage = () => {
           : result.user?.role === 'worker'
           ? '/worker/dashboard'
           : '/customer/dashboard';
-      const dest = location.state?.from?.pathname && location.state.from.pathname !== '/'
-        ? location.state.from.pathname
+      const fromPathname = location.state?.from?.pathname;
+      const fromSearch = location.state?.from?.search || '';
+      const dest = fromPathname && fromPathname !== '/'
+        ? `${fromPathname}${fromSearch}`
         : defaultDest;
       navigate(dest, { replace: true });
     } else {

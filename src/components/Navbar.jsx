@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Wrench, Menu, X, User, Briefcase, LogOut, ShieldCheck, CalendarCheck, MessageSquare } from 'lucide-react';
+import { Wrench, Menu, X, Briefcase, LogOut, ShieldCheck, CalendarCheck, MessageSquare } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
+  const { unreadCount, isConnected } = useSocket();
 
   const navLinks = [
     { name: 'Home', path: '/' },
@@ -105,10 +107,26 @@ const Navbar = () => {
 
                 <Link
                   to="/messages"
-                  className="p-2 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition"
-                  title="Messages"
+                  className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                    isActive('/messages')
+                      ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
+                      : 'text-slate-700 bg-slate-50 hover:text-emerald-800 hover:bg-emerald-50 border-slate-200'
+                  }`}
+                  title="Real-Time Messages"
                 >
-                  <MessageSquare className="w-4 h-4" />
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>Messages</span>
+                  {isConnected && (
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-emerald-400"
+                      title="Real-time connection active"
+                    />
+                  )}
+                  {unreadCount > 0 && (
+                    <span className="ml-0.5 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white text-[10px] font-extrabold rounded-full flex items-center justify-center shadow-xs">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
                 </Link>
 
                 <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl">
@@ -243,6 +261,11 @@ const Navbar = () => {
                 >
                   <MessageSquare className="w-4 h-4 text-emerald-700" />
                   <span>Messages & Chat</span>
+                  {unreadCount > 0 && (
+                    <span className="px-1.5 py-0.5 bg-rose-600 text-white text-[10px] font-extrabold rounded-full">
+                      {unreadCount}
+                    </span>
+                  )}
                 </Link>
 
                 <button

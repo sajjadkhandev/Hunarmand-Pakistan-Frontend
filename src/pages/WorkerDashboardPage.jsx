@@ -24,14 +24,17 @@ import {
   Upload,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
 import { getMyWorkerProfile, updateWorkerProfile, updateWorkerAvailability } from '../services/workerService';
 import { fetchCategories } from '../services/categoryService';
 import { getMyRequests, updateRequestStatus } from '../services/requestService';
 import { fetchMyReviews } from '../services/reviewService';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 const WorkerDashboardPage = () => {
   const { user } = useAuth();
+  const { socket } = useSocket();
+  const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -195,6 +198,9 @@ const WorkerDashboardPage = () => {
     // 2. Fetch worker profile
     getMyWorkerProfile()
       .then((res) => {
+        if (res?.user?.profileImage) {
+          setProfileImage(res.user.profileImage);
+        }
         if (res?.profile) {
           const p = res.profile;
           setAvailability(p.availability || 'available');
@@ -232,6 +238,36 @@ const WorkerDashboardPage = () => {
         console.warn('Reviews fetch note:', err.message);
       });
   }, []);
+
+  // Real-time incoming jobs & status updates via Socket.IO
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleNewRequest = ({ request }) => {
+      if (!request?._id) return;
+      setRequests((prev) => {
+        if (prev.some((r) => r._id === request._id)) return prev;
+        return [request, ...prev];
+      });
+      setStatusMessage({
+        type: 'success',
+        text: `Nayi Service Request: ${request.customerId?.name || 'Customer'} ne "${request.serviceType}" book ki hai!`,
+      });
+    };
+
+    const handleStatusUpdated = ({ request }) => {
+      if (!request?._id) return;
+      setRequests((prev) => prev.map((r) => (r._id === request._id ? request : r)));
+    };
+
+    socket.on('new_service_request', handleNewRequest);
+    socket.on('request_status_updated', handleStatusUpdated);
+
+    return () => {
+      socket.off('new_service_request', handleNewRequest);
+      socket.off('request_status_updated', handleStatusUpdated);
+    };
+  }, [socket]);
 
   const handleAvailabilityChange = async (newStatus) => {
     setAvailability(newStatus);
@@ -548,6 +584,20 @@ const WorkerDashboardPage = () => {
 
                 {/* Worker Decision Action Buttons */}
                 <div className="flex flex-wrap items-center gap-2">
+                  {req.customerId?._id && !req._id.startsWith('req-worker-demo-') && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(`/messages?workerId=${req.customerId._id}&requestId=${req._id}`)
+                      }
+                      className="px-3 py-2 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-800 font-bold rounded-xl text-xs flex items-center gap-1.5 transition cursor-pointer"
+                      title="Customer se live chat karein"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>Chat</span>
+                    </button>
+                  )}
+
                   <a
                     href={`tel:${req.customerId?.phone}`}
                     className="p-2 bg-white border border-slate-200 hover:bg-emerald-50 text-slate-700 rounded-xl"

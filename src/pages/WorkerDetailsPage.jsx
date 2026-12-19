@@ -98,12 +98,15 @@ const WorkerDetailsPage = () => {
   };
 
   const handleStartChat = async () => {
+    const recipientId = worker.userId?._id || worker._id;
     if (!isAuthenticated) {
-      navigate('/login', { state: { from: location } });
+      navigate('/login', {
+        state: { from: { pathname: '/messages', search: `?workerId=${recipientId}` } },
+      });
       return;
     }
     const targetWorkerData = {
-      _id: worker.userId?._id || worker._id,
+      _id: recipientId,
       name: worker.userId?.name || worker.name || worker.skillTitle,
       role: 'worker',
       phone: worker.userId?.phone || worker.phone || '0300-1234567',
@@ -113,17 +116,16 @@ const WorkerDetailsPage = () => {
       startingPrice: worker.startingPrice,
     };
     try {
-      const recipientId = worker.userId?._id || worker.userId;
       const res = await getOrCreateConversation(recipientId);
       if (res?.conversation?._id) {
         navigate(`/messages?conversationId=${res.conversation._id}`, {
           state: { targetWorker: targetWorkerData },
         });
       } else {
-        navigate('/messages', { state: { targetWorker: targetWorkerData } });
+        navigate(`/messages?workerId=${recipientId}`, { state: { targetWorker: targetWorkerData } });
       }
     } catch (err) {
-      navigate('/messages', { state: { targetWorker: targetWorkerData } });
+      navigate(`/messages?workerId=${recipientId}`, { state: { targetWorker: targetWorkerData } });
     }
   };
 
@@ -405,7 +407,7 @@ const WorkerDetailsPage = () => {
                 className="w-full py-3 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold rounded-2xl transition flex items-center justify-center gap-2 text-xs cursor-pointer shadow-xs"
               >
                 <MessageSquare className="w-4 h-4 text-emerald-700" />
-                <span>Chat with Worker (4-Min Live Consultation)</span>
+                <span>Live Chat with Worker</span>
               </button>
             </div>
           </div>

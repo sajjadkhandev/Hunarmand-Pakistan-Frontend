@@ -232,7 +232,7 @@ const AdminDashboardPage = () => {
     } catch (err) {
       setStatusMessage({
         type: 'error',
-        text: err.response?.data?.message || 'Could not update user status.',
+        text: err.message || err.data?.message || 'Could not update user status.',
       });
     }
   };
@@ -260,7 +260,7 @@ const AdminDashboardPage = () => {
     } catch (err) {
       setStatusMessage({
         type: 'error',
-        text: err.response?.data?.message || 'Could not verify worker.',
+        text: err.message || err.data?.message || 'Could not verify worker.',
       });
     }
   };
@@ -286,7 +286,7 @@ const AdminDashboardPage = () => {
     } catch (err) {
       setStatusMessage({
         type: 'error',
-        text: err.response?.data?.message || 'Category shamil karne mein masla aya.',
+        text: err.message || err.data?.message || 'Category shamil karne mein masla aya.',
       });
     }
   };
@@ -391,14 +391,14 @@ const AdminDashboardPage = () => {
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              Markazi Control Panel se Pakistan bhar ke <strong>52 کاریگر (Workers)</strong>، کسٹمر بکنگز،
+              Markazi Control Panel se Pakistan bhar ke <strong>{stats.workers.total || workersList.length} کاریگر (Workers)</strong>، کسٹمر بکنگز،
               ویریفیکیشنز اور ڈسپیوٹ ریزولوشن مانیٹر کریں۔
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-400">
               <span>👤 <strong>{user?.email}</strong></span>
               <span>📍 <strong>{user?.city || 'Islamabad'}, Pakistan</strong></span>
-              <span>⚡ <strong>52 Total Technicians</strong> ({availableWorkersCount} Available, {busyWorkersCount} Busy)</span>
+              <span>⚡ <strong>{stats.workers.total || workersList.length} Total Technicians</strong> ({availableWorkersCount} Available, {busyWorkersCount} Busy)</span>
             </div>
           </div>
 

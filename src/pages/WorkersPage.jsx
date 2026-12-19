@@ -557,10 +557,11 @@ const WorkersPage = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            navigate('/messages', {
+                            const targetId = w.userId?._id || w._id;
+                            navigate(`/messages?workerId=${targetId}`, {
                               state: {
                                 targetWorker: {
-                                  _id: w.userId?._id || w._id,
+                                  _id: targetId,
                                   name: w.userId?.name || w.name,
                                   role: 'worker',
                                   phone: w.userId?.phone || w.phone || '0300-1234567',
@@ -573,10 +574,10 @@ const WorkersPage = () => {
                             });
                           }}
                           className="px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs transition shadow-md shadow-emerald-700/20 flex items-center gap-1.5 cursor-pointer"
-                          title="Worker se 4-minute live chat shuru karein"
+                          title="Worker se real-time chat shuru karein"
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
-                          <span>Chat (4 Min)</span>
+                          <span>Live Chat</span>
                         </button>
                       </div>
                     </div>

@@ -8,20 +8,40 @@ import { io } from 'socket.io-client';
 
 let socket = null;
 
+export const getSocketUrl = () => {
+  const apiUrl =
+    import.meta.env.VITE_API_URL ||
+    (import.meta.env.PROD
+      ? 'https://hunarmand-pakistan-backend.onrender.com/api'
+      : 'http://localhost:5000/api');
+
+  return apiUrl.replace(/\/api\/?$/, '');
+};
+
 // Initialize or retrieve existing Socket connection
 export const getSocket = () => {
   if (!socket) {
-    const SOCKET_URL = import.meta.env.VITE_API_URL
-      ? import.meta.env.VITE_API_URL.replace('/api', '')
-      : 'http://localhost:5000';
+    const SOCKET_URL = getSocketUrl();
 
     socket = io(SOCKET_URL, {
       transports: ['websocket', 'polling'],
       withCredentials: true,
       autoConnect: true,
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
     });
+  } else if (!socket.connected) {
+    socket.connect();
   }
   return socket;
+};
+
+export const disconnectSocket = () => {
+  if (socket) {
+    socket.disconnect();
+    socket = null;
+  }
 };
 
 // API Endpoints
@@ -34,6 +54,10 @@ export const getOrCreateConversation = async (recipientId, serviceRequestId = nu
 
 export const fetchMyConversations = async () => {
   return await api.get('/chat/conversations');
+};
+
+export const fetchUnreadCount = async () => {
+  return await api.get('/chat/unread-count');
 };
 
 export const fetchMessages = async (conversationId) => {
@@ -52,9 +76,12 @@ export const markMessagesAsRead = async (conversationId) => {
 };
 
 export default {
+  getSocketUrl,
   getSocket,
+  disconnectSocket,
   getOrCreateConversation,
   fetchMyConversations,
+  fetchUnreadCount,
   fetchMessages,
   sendMessage,
   markMessagesAsRead,
