@@ -4,6 +4,7 @@ import { MessageSquare, Bell, X } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import FloatingChatWidget from '../components/FloatingChatWidget';
+import InstallAppPrompt from '../components/InstallAppPrompt';
 import { useSocket } from '../context/SocketContext';
 
 const MainLayout = () => {
@@ -17,6 +18,7 @@ const MainLayout = () => {
       </main>
       <Footer />
       <FloatingChatWidget />
+      <InstallAppPrompt />
 
       {/* Live Real-Time Toast Notifications */}
       {toasts.length > 0 && (
