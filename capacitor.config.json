@@ -1,0 +1,8 @@
+{
+  "appId": "pk.hunarmand.app",
+  "appName": "Hunarmand Pakistan",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
