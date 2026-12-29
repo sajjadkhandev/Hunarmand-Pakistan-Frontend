@@ -628,9 +628,9 @@ const MessagesPage = () => {
   const totalSidebarUnread = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
       {/* Top Real-Time Messaging Status Header */}
-      <div className="mb-5 bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800 rounded-2xl p-4 sm:p-5 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="mb-3 bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800 rounded-2xl p-3.5 sm:p-4 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center flex-shrink-0 border border-white/20">
             <MessageSquare className="w-5 h-5 text-emerald-200" />
@@ -673,7 +673,7 @@ const MessagesPage = () => {
       </div>
 
       {/* MAIN SPLIT CHAT LAYOUT */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden h-[720px] flex flex-row relative">
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden h-[calc(100dvh-13rem)] min-h-[500px] max-h-[720px] flex flex-row relative">
         {/* LEFT SIDEBAR: CONVERSATIONS & WORKERS DIRECTORY */}
         <div
           className={`
