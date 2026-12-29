@@ -256,9 +256,16 @@ const MessagesPage = () => {
     if (!socket || !user?._id) return;
 
     const convId = activeConversation?._id;
-    if (convId) {
-      socket.emit('join_conversation', convId);
+    const joinActiveRoom = () => {
+      if (convId) {
+        socket.emit('join_conversation', convId);
+      }
+    };
+
+    if (convId && isConnected) {
+      joinActiveRoom();
     }
+    socket.on('connect', joinActiveRoom);
 
     const handleReceiveMessage = (incomingMsg) => {
       if (!incomingMsg?._id) return;
@@ -392,6 +399,7 @@ const MessagesPage = () => {
     socket.on('messages_read', handleMessagesRead);
 
     return () => {
+      socket.off('connect', joinActiveRoom);
       if (convId) {
         socket.emit('leave_conversation', convId);
       }
@@ -402,7 +410,7 @@ const MessagesPage = () => {
       socket.off('user_stop_typing', handleUserStopTyping);
       socket.off('messages_read', handleMessagesRead);
     };
-  }, [socket, activeConversation?._id, user?._id, soundEnabled, refreshUnreadCount]);
+  }, [socket, isConnected, activeConversation?._id, user?._id, soundEnabled, refreshUnreadCount]);
 
   // Typing input change handler with debounced stop_typing emit
   const handleInputChange = (e) => {
