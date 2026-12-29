@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import { getBackendHealth } from '../services/api';
 import { fetchCategories } from '../services/categoryService';
+import { PAKISTAN_CITY_NAMES } from '../data/pakistanCities';
+import { useLanguage } from '../context/LanguageContext';
 
 const defaultCategories = [
   { slug: 'plumber', name: 'Plumber', icon: '🔧', description: 'Pipe fittings, sanitary repair & water motors' },
@@ -35,6 +37,7 @@ const defaultCategories = [
 
 const HomePage = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [selectedService, setSelectedService] = useState('plumber');
   const [selectedCity, setSelectedCity] = useState('Karachi');
   const [categories, setCategories] = useState(defaultCategories);
@@ -63,17 +66,7 @@ const HomePage = () => {
       .finally(() => setLoadingCategories(false));
   }, []);
 
-  const cities = [
-    'Karachi',
-    'Lahore',
-    'Islamabad',
-    'Rawalpindi',
-    'Peshawar',
-    'D.I. Khan',
-    'Faisalabad',
-    'Multan',
-    'Quetta',
-  ];
+  const cities = PAKISTAN_CITY_NAMES;
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -112,12 +105,12 @@ const HomePage = () => {
 
         <div className="max-w-5xl mx-auto text-center relative z-10 space-y-6">
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
-            Pakistan ke Hunarmand Log, <br />
-            <span className="text-amber-300">Aap Ke Qareeb.</span>
+            {t('heroTitle1')} {t('heroTitle2')} <br />
+            <span className="text-amber-300">{t('heroTitle3')}</span>
           </h1>
 
           <p className="text-base sm:text-lg text-emerald-100 max-w-2xl mx-auto leading-relaxed">
-            Plumber, Electrician, AC Technician, Carpenter aur doosre trusted skilled workers ko asaani se find karein.
+            {t('heroSub')}
           </p>
 
           {/* SEARCH BAR CONTAINER */}

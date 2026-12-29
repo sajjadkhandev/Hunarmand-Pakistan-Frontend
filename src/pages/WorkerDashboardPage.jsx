@@ -22,6 +22,9 @@ import {
   MessageSquare,
   Camera,
   Upload,
+  CreditCard,
+  Bell,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
@@ -29,12 +32,15 @@ import { getMyWorkerProfile, updateWorkerProfile, updateWorkerAvailability } fro
 import { fetchCategories } from '../services/categoryService';
 import { getMyRequests, updateRequestStatus } from '../services/requestService';
 import { fetchMyReviews } from '../services/reviewService';
+import { uploadImageToCloud } from '../services/uploadService';
+import PaymentModal from '../components/PaymentModal';
 import { Link, useNavigate } from 'react-router-dom';
 
 const WorkerDashboardPage = () => {
   const { user } = useAuth();
-  const { socket } = useSocket();
+  const { socket, enableNotifications } = useSocket();
   const navigate = useNavigate();
+  const [membershipModal, setMembershipModal] = useState(null);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -117,13 +123,16 @@ const WorkerDashboardPage = () => {
     });
   };
 
-  // Direct Profile Photo File Selection
+  // Direct Profile Photo File Selection (uploads via Cloudinary API when configured)
   const handleProfileImageFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const compressedDataUrl = await compressImageFile(file, 800, 0.85);
-      setProfileImage(compressedDataUrl);
+      const uploadRes = await uploadImageToCloud(compressedDataUrl, 'hunarmand_profiles').catch(
+        () => ({ url: compressedDataUrl })
+      );
+      setProfileImage(uploadRes?.url || compressedDataUrl);
       setStatusMessage({ type: 'success', text: 'Profile picture select ho gayi hai. Save karne ke liye "Save Profile Changes" par click karein.' });
     } catch (err) {
       setStatusMessage({ type: 'error', text: 'Image load karne mein masla hua: ' + err.message });
@@ -137,7 +146,13 @@ const WorkerDashboardPage = () => {
 
     try {
       const compressedList = await Promise.all(
-        files.map((file) => compressImageFile(file, 900, 0.82))
+        files.map(async (file) => {
+          const dataUrl = await compressImageFile(file, 900, 0.82);
+          const up = await uploadImageToCloud(dataUrl, 'hunarmand_portfolio').catch(() => ({
+            url: dataUrl,
+          }));
+          return up?.url || dataUrl;
+        })
       );
       setPortfolioImages((prev) => [...prev, ...compressedList]);
       setStatusMessage({
@@ -484,6 +499,58 @@ const WorkerDashboardPage = () => {
               <span className="text-[11px] text-slate-500 font-medium">Save to submit</span>
             </div>
           )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                const perm = await enableNotifications();
+                setStatusMessage({
+                  type: perm === 'granted' ? 'success' : 'error',
+                  text:
+                    perm === 'granted'
+                      ? 'Push Alerts active ho gaye hain! Nayi bookings par notification milega.'
+                      : 'Browser notification permission allow karein.',
+                });
+              }}
+              className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <Bell className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Enable Alerts</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setMembershipModal({
+                  planId: 'featured_monthly',
+                  amount: 1200,
+                  title: 'Featured Worker Plan (30 Days)',
+                })
+              }
+              className="px-3.5 py-2 bg-amber-400 hover:bg-amber-500 text-slate-950 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition shadow-xs cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Boost Profile (Rs. 1,200)</span>
+            </button>
+
+            {verificationStatus !== 'verified' && (
+              <button
+                type="button"
+                onClick={() =>
+                  setMembershipModal({
+                    planId: 'verified_badge',
+                    amount: 500,
+                    title: 'Fast-Track CNIC Verification',
+                  })
+                }
+                className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <CreditCard className="w-3.5 h-3.5" />
+                <span>Fast Verify (Rs. 500)</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -1071,6 +1138,22 @@ const WorkerDashboardPage = () => {
           </button>
         </div>
       </form>
+
+      {/* WORKER MEMBERSHIP / BOOST PAYMENT MODAL */}
+      <PaymentModal
+        isOpen={Boolean(membershipModal)}
+        onClose={() => setMembershipModal(null)}
+        purpose="worker_membership"
+        planId={membershipModal?.planId}
+        defaultAmount={membershipModal?.amount || 1200}
+        title={membershipModal?.title || 'Upgrade Worker Profile'}
+        onSuccess={(res) => {
+          setStatusMessage({
+            type: 'success',
+            text: res?.message || 'Membership payment submit ho gayi!',
+          });
+        }}
+      />
     </div>
   );
 };

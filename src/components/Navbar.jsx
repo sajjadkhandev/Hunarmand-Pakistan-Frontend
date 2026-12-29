@@ -3,20 +3,22 @@ import { Link, useLocation } from 'react-router-dom';
 import { Wrench, Menu, X, Briefcase, LogOut, ShieldCheck, CalendarCheck, MessageSquare } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
+import { useLanguage } from '../context/LanguageContext';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
   const { unreadCount, isConnected } = useSocket();
+  const { lang, toggleLanguage, t } = useLanguage();
 
   const navLinks = [
-    { name: 'Home', path: '/' },
-    { name: 'Find Workers', path: '/workers' },
-    { name: 'Services', path: '/services' },
-    { name: 'How It Works', path: '/how-it-works' },
-    { name: 'About', path: '/about' },
-    { name: 'Contact', path: '/contact' },
+    { name: t('home'), path: '/' },
+    { name: t('findWorkers'), path: '/workers' },
+    { name: t('services'), path: '/services' },
+    { name: t('howItWorks'), path: '/how-it-works' },
+    { name: t('about'), path: '/about' },
+    { name: t('contact'), path: '/contact' },
   ];
 
   const isActive = (path) => location.pathname === path;
@@ -74,7 +76,15 @@ const Navbar = () => {
           </nav>
 
           {/* Right Action Buttons */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 text-[11px] font-extrabold transition cursor-pointer"
+              title="Switch English / Urdu"
+            >
+              {lang === 'en' ? 'اردو' : 'EN'}
+            </button>
             {isAuthenticated ? (
               <div className="flex items-center gap-3">
                 {user?.role === 'customer' && (

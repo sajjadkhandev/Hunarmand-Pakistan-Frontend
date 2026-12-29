@@ -17,10 +17,12 @@ import {
   X,
   Loader2,
   MessageSquare,
+  Navigation,
 } from 'lucide-react';
 import { fetchWorkers } from '../services/workerService';
 import { fetchCategories } from '../services/categoryService';
 import { fallbackWorkers } from '../data/fallbackWorkers';
+import { PAKISTAN_CITY_NAMES, findNearestCity } from '../data/pakistanCities';
 
 const defaultCategoriesList = [
   { slug: 'plumber', name: 'Plumber', icon: '🔧' },
@@ -58,6 +60,30 @@ const WorkersPage = () => {
   const [workers, setWorkers] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [gpsStatus, setGpsStatus] = useState('');
+  const [locatingGps, setLocatingGps] = useState(false);
+
+  const handleFindNearMe = () => {
+    if (!navigator.geolocation) {
+      setGpsStatus('Aapka browser GPS location support nahi karta.');
+      return;
+    }
+    setLocatingGps(true);
+    setGpsStatus('');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const nearest = findNearestCity(pos.coords.latitude, pos.coords.longitude);
+        setSelectedCity(nearest.city);
+        setGpsStatus(`GPS Matched: ${nearest.city}, ${nearest.province} (~${nearest.distanceKm} km)`);
+        setLocatingGps(false);
+      },
+      () => {
+        setGpsStatus('Location permission allow karein taake qareebi shehar mil sake.');
+        setLocatingGps(false);
+      },
+      { timeout: 8000 }
+    );
+  };
 
   // Filter fallback workers in memory
   const filterFallback = (params) => {
@@ -194,18 +220,7 @@ const WorkersPage = () => {
     setSearchParams({});
   };
 
-  const citiesList = [
-    'All Cities',
-    'Karachi',
-    'Lahore',
-    'Islamabad',
-    'Rawalpindi',
-    'Peshawar',
-    'D.I. Khan',
-    'Faisalabad',
-    'Multan',
-    'Quetta',
-  ];
+  const citiesList = ['All Cities', ...PAKISTAN_CITY_NAMES];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
@@ -313,11 +328,27 @@ const WorkersPage = () => {
             </select>
           </div>
 
-          {/* City Filter */}
+          {/* City Filter + Near Me GPS */}
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-600 block">
-              City
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600 block">
+                City (All Pakistan)
+              </label>
+              <button
+                type="button"
+                onClick={handleFindNearMe}
+                disabled={locatingGps}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200 cursor-pointer"
+              >
+                <Navigation className="w-3 h-3" />
+                <span>{locatingGps ? 'Finding...' : 'Near Me'}</span>
+              </button>
+            </div>
+            {gpsStatus && (
+              <p className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">
+                {gpsStatus}
+              </p>
+            )}
             <select
               value={selectedCity}
               onChange={(e) => setSelectedCity(e.target.value)}

@@ -7,6 +7,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from './AuthContext';
 import { getSocket, disconnectSocket, fetchUnreadCount } from '../services/chatService';
+import { showSystemNotification, requestSystemNotificationPermission } from '../services/notificationService';
 
 const SocketContext = createContext(null);
 
@@ -134,6 +135,13 @@ export const SocketProvider = ({ children }) => {
           body: message?.text || 'Aapko naya paighaam mila hai.',
           link: `/messages?conversationId=${conversationId}`,
         });
+        if (document.hidden) {
+          showSystemNotification(
+            `${sender?.name || 'New Message'} — Hunarmand.pk`,
+            message?.text || 'Aapko naya paighaam mila hai.',
+            `/messages?conversationId=${conversationId}`
+          );
+        }
       }
     };
 
@@ -145,6 +153,13 @@ export const SocketProvider = ({ children }) => {
         body: `${request?.customerId?.name || 'Customer'} ne "${request?.serviceType || 'Service'}" ki booking bheji hai.`,
         link: '/worker/dashboard',
       });
+      if (document.hidden) {
+        showSystemNotification(
+          'Nayi Service Request — Hunarmand.pk',
+          `${request?.customerId?.name || 'Customer'} ne "${request?.serviceType || 'Service'}" ki booking bheji hai.`,
+          '/worker/dashboard'
+        );
+      }
     };
 
     const handleRequestStatusUpdated = ({ request, updatedBy }) => {
@@ -155,6 +170,13 @@ export const SocketProvider = ({ children }) => {
         body: `${updatedBy || 'System'} ne "${request?.serviceType || 'Service'}" ka status update kiya.`,
         link: user?.role === 'worker' ? '/worker/dashboard' : '/customer/dashboard',
       });
+      if (document.hidden) {
+        showSystemNotification(
+          `Booking ${(request?.status || '').replace('_', ' ').toUpperCase()}`,
+          `${updatedBy || 'System'} ne "${request?.serviceType || 'Service'}" ka status update kiya.`,
+          user?.role === 'worker' ? '/worker/dashboard' : '/customer/dashboard'
+        );
+      }
     };
 
     if (socket.connected) {
@@ -200,6 +222,7 @@ export const SocketProvider = ({ children }) => {
         setSoundEnabled,
         toasts,
         dismissToast,
+        enableNotifications: requestSystemNotificationPermission,
       }}
     >
       {children}

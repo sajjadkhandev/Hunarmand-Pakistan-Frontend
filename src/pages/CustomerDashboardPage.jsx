@@ -13,16 +13,19 @@ import {
   X,
   MessageSquare,
   Flag,
+  CreditCard,
+  Bell,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { getMyRequests, updateRequestStatus } from '../services/requestService';
 import { createReview } from '../services/reviewService';
 import { createReport } from '../services/reportService';
+import PaymentModal from '../components/PaymentModal';
 
 const CustomerDashboardPage = () => {
   const { user } = useAuth();
-  const { socket } = useSocket();
+  const { socket, enableNotifications } = useSocket();
   const navigate = useNavigate();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -43,6 +46,9 @@ const CustomerDashboardPage = () => {
   const [reportDescription, setReportDescription] = useState('');
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [reportError, setReportError] = useState('');
+
+  // Payment modal state
+  const [selectedRequestForPayment, setSelectedRequestForPayment] = useState(null);
 
   const fetchRequests = useCallback(async () => {
     setLoading(true);
@@ -255,13 +261,33 @@ const CustomerDashboardPage = () => {
           </p>
         </div>
 
-        <Link
-          to="/workers"
-          className="inline-flex items-center gap-2 px-5 py-3 bg-emerald-700 text-white rounded-2xl text-xs sm:text-sm font-bold hover:bg-emerald-800 transition shadow-md shadow-emerald-700/20"
-        >
-          <Search className="w-4 h-4" />
-          <span>Naya Worker Talash Karein</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={async () => {
+              const perm = await enableNotifications();
+              setStatusMessage({
+                type: perm === 'granted' ? 'success' : 'error',
+                text:
+                  perm === 'granted'
+                    ? 'Push Alerts active ho gaye hain!'
+                    : 'Browser notification permission allow karein.',
+              });
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-3 bg-slate-100 hover:bg-emerald-50 text-slate-800 border border-slate-200 rounded-2xl text-xs font-bold transition cursor-pointer"
+          >
+            <Bell className="w-4 h-4 text-emerald-700" />
+            <span>Enable Alerts</span>
+          </button>
+
+          <Link
+            to="/workers"
+            className="inline-flex items-center gap-2 px-5 py-3 bg-emerald-700 text-white rounded-2xl text-xs sm:text-sm font-bold hover:bg-emerald-800 transition shadow-md shadow-emerald-700/20"
+          >
+            <Search className="w-4 h-4" />
+            <span>Naya Worker Talash Karein</span>
+          </Link>
+        </div>
       </div>
 
       {statusMessage.text && (
@@ -407,6 +433,28 @@ const CustomerDashboardPage = () => {
                     )
                   )}
 
+                  {['accepted', 'in_progress', 'completed'].includes(req.status) &&
+                    !req._id.startsWith('req-demo-') &&
+                    req.paymentStatus !== 'paid' && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedRequestForPayment(req)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition cursor-pointer"
+                        title="Pay via Easypaisa, JazzCash, Raast, or COD"
+                      >
+                        <CreditCard className="w-3.5 h-3.5" />
+                        <span>
+                          {req.paymentStatus === 'pending_verification' ? 'Verifying Pay' : 'Pay Now'}
+                        </span>
+                      </button>
+                    )}
+
+                  {req.paymentStatus === 'paid' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-[11px] font-bold">
+                      ✓ Paid ({req.paymentMethod || 'PKR'})
+                    </span>
+                  )}
+
                   {req.workerId?._id && !req._id.startsWith('req-demo-') && (
                     <button
                       type="button"
@@ -419,6 +467,28 @@ const CustomerDashboardPage = () => {
                       <MessageSquare className="w-3.5 h-3.5" />
                       <span>Chat</span>
                     </button>
+                  )}
+
+                  {['accepted', 'in_progress', 'completed'].includes(req.status) &&
+                    !req._id.startsWith('req-demo-') &&
+                    req.paymentStatus !== 'paid' && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedRequestForPayment(req)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition cursor-pointer"
+                        title="Pay via Easypaisa, JazzCash, Raast, or COD"
+                      >
+                        <CreditCard className="w-3.5 h-3.5" />
+                        <span>
+                          {req.paymentStatus === 'pending_verification' ? 'Verifying Pay' : 'Pay Now'}
+                        </span>
+                      </button>
+                    )}
+
+                  {req.paymentStatus === 'paid' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-[11px] font-bold">
+                      ✓ Paid ({req.paymentMethod || 'PKR'})
+                    </span>
                   )}
 
                   {req.workerId?._id && !req._id.startsWith('req-demo-') && (
@@ -667,6 +737,26 @@ const CustomerDashboardPage = () => {
           </div>
         </div>
       )}
+      {/* PAKISTANI PAYMENT MODAL */}
+      <PaymentModal
+        isOpen={Boolean(selectedRequestForPayment)}
+        onClose={() => setSelectedRequestForPayment(null)}
+        purpose="booking_payment"
+        serviceRequestId={selectedRequestForPayment?._id}
+        defaultAmount={
+          selectedRequestForPayment?.finalPrice ||
+          selectedRequestForPayment?.estimatedPrice ||
+          1000
+        }
+        title={`Pay: ${selectedRequestForPayment?.serviceType || 'Service'}`}
+        onSuccess={(res) => {
+          setStatusMessage({
+            type: 'success',
+            text: res?.message || 'Payment submit ho gayi!',
+          });
+          fetchRequests();
+        }}
+      />
     </div>
   );
 };
